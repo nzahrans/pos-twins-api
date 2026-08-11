@@ -1,0 +1,57 @@
+-- Create Database
+CREATE DATABASE IF NOT EXISTS `pos_twins`;
+USE `pos_twins`;
+
+-- 1. Categories Table
+CREATE TABLE IF NOT EXISTS `categories` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Products Table
+CREATE TABLE IF NOT EXISTS `products` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `sku` VARCHAR(255) NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `hpp` DOUBLE NOT NULL,
+  `price` DOUBLE NOT NULL,
+  `stock` INT NOT NULL,
+  `category_id` INT NULL,
+  `image_path` VARCHAR(255) NULL,
+  FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. Transactions Table
+CREATE TABLE IF NOT EXISTS `transactions` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `invoice_no` VARCHAR(255) NOT NULL UNIQUE,
+  `subtotal` DOUBLE NOT NULL,
+  `discount` DOUBLE NOT NULL,
+  `total` DOUBLE NOT NULL,
+  `paid_amount` DOUBLE NOT NULL,
+  `change_amount` DOUBLE NOT NULL,
+  `payment_method` VARCHAR(255) NOT NULL,
+  `created_at` DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Transaction Details Table
+CREATE TABLE IF NOT EXISTS `transaction_details` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `transaction_id` INT NOT NULL,
+  `product_id` INT NOT NULL,
+  `product_name` VARCHAR(255) NOT NULL,
+  `hpp` DOUBLE NOT NULL,
+  `price` DOUBLE NOT NULL,
+  `qty` INT NOT NULL,
+  `total` DOUBLE NOT NULL,
+  FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Insert default categories
+INSERT INTO `categories` (`id`, `name`) VALUES
+(1, 'Makanan'),
+(2, 'Minuman'),
+(3, 'Sembako'),
+(4, 'Lain-lain')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);

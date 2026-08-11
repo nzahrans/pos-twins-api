@@ -1,0 +1,107 @@
+<?php
+header("Content-Type: application/json; charset=UTF-8");
+
+// Import database connection
+require_once '../db_connection.php';
+
+$success = 0;
+$status = 200;
+$msg = "";
+
+try {
+    $today_start = date("Y-m-d 00:00:00");
+    $today_end = date("Y-m-d 23:59:59");
+    $seven_days_ago_start = date("Y-m-d 00:00:00", strtotime("-6 days"));
+
+    // 1. Get today's revenue and discount
+    $revenue_res = mysqli_query($db_conn, "
+        SELECT SUM(total) as revenue, SUM(discount) as total_discount 
+        FROM transactions 
+        WHERE created_at BETWEEN '$today_start' AND '$today_end'
+    ");
+    $revenue_row = mysqli_fetch_assoc($revenue_res);
+    $today_revenue = $revenue_row['revenue'] !== null ? floatval($revenue_row['revenue']) : 0.0;
+    $today_discount = $revenue_row['total_discount'] !== null ? floatval($revenue_row['total_discount']) : 0.0;
+
+    // 2. Get today's total cost (HPP)
+    $cost_res = mysqli_query($db_conn, "
+        SELECT SUM(td.hpp * td.qty) as total_cost 
+        FROM transaction_details td
+        JOIN transactions t ON td.transaction_id = t.id
+        WHERE t.created_at BETWEEN '$today_start' AND '$today_end'
+    ");
+    $cost_row = mysqli_fetch_assoc($cost_res);
+    $today_cost = $cost_row['total_cost'] !== null ? floatval($cost_row['total_cost']) : 0.0;
+    
+    // Calculate profit
+    $today_profit = $today_revenue - $today_cost;
+
+    // 3. Get today's transaction count
+    $count_res = mysqli_query($db_conn, "
+        SELECT COUNT(id) as trx_count 
+        FROM transactions 
+        WHERE created_at BETWEEN '$today_start' AND '$today_end'
+    ");
+    $count_row = mysqli_fetch_assoc($count_res);
+    $today_trx_count = intval($count_row['trx_count']);
+
+    // 4. Get low stock products (stock <= 5)
+    $low_stock_res = mysqli_query($db_conn, "
+        SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, c.name as category_name
+        FROM products p
+        LEFT JOIN categories c ON p.category_id = c.id
+        WHERE p.stock <= 5
+        ORDER BY p.stock ASC
+    ");
+    $low_stock = mysqli_fetch_all($low_stock_res, MYSQLI_ASSOC);
+    foreach ($low_stock as $key => $val) {
+        $low_stock[$key]['id'] = intval($val['id']);
+        $low_stock[$key]['hpp'] = floatval($val['hpp']);
+        $low_stock[$key]['price'] = floatval($val['price']);
+        $low_stock[$key]['stock'] = intval($val['stock']);
+        $low_stock[$key]['category_id'] = $val['category_id'] !== null ? intval($val['category_id']) : null;
+    }
+
+    // 5. Get weekly sales trend
+    // Group by formatted date
+    $trend_res = mysqli_query($db_conn, "
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') as date, SUM(total) as total_sales, COUNT(id) as trx_count
+        FROM transactions
+        WHERE created_at BETWEEN '$seven_days_ago_start' AND '$today_end'
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+        ORDER BY date ASC
+    ");
+    $trend = mysqli_fetch_all($trend_res, MYSQLI_ASSOC);
+    foreach ($trend as $key => $val) {
+        $trend[$key]['total_sales'] = floatval($val['total_sales']);
+        $trend[$key]['trx_count'] = intval($val['trx_count']);
+    }
+
+    $success = 1;
+    $status = 200;
+    $msg = "Success";
+
+    http_response_code(200);
+    echo json_encode([
+        "success" => $success,
+        "status" => $status,
+        "msg" => $msg,
+        "data" => [
+            "today_revenue" => $today_revenue,
+            "today_discount" => $today_discount,
+            "today_profit" => $today_profit,
+            "today_trx_count" => $today_trx_count,
+            "low_stock_products" => $low_stock,
+            "weekly_sales_trend" => $trend
+        ]
+    ]);
+
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode([
+        "success" => 0,
+        "status" => 500,
+        "msg" => "Error: " . $e->getMessage()
+    ]);
+}
+?>
