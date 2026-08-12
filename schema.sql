@@ -56,3 +56,25 @@ INSERT INTO `categories` (`id`, `name`) VALUES
 (3, 'Sembako'),
 (4, 'Lain-lain')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+-- 5. Settings Table
+CREATE TABLE IF NOT EXISTS `settings` (
+  `key_name` VARCHAR(255) PRIMARY KEY,
+  `key_value` TEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Insert default settings
+INSERT INTO `settings` (`key_name`, `key_value`) VALUES
+('store_name', 'Warung Twins'),
+('store_address', 'Jl. Raya Kebon Jeruk No. 12, Jakarta'),
+('store_phone', '081234567890'),
+('logo_path', ''),
+('is_tax_enabled', '1'),
+('tax_rate', '11.0'),
+('currency', 'Rp'),
+('payment_method_cash', '1'),
+('payment_method_qris', '1'),
+('payment_method_transfer', '0'),
+('payment_method_debit', '0')
+ON DUPLICATE KEY UPDATE `key_value` = VALUES(`key_value`);
+

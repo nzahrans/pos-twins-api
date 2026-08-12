@@ -9,3 +9,6 @@ Thumbs.db
 # IDE Files
 .vscode/
 .idea/
+
+# Uploaded Files
+uploads/

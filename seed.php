@@ -15,6 +15,7 @@ try {
     mysqli_query($db_conn, "TRUNCATE TABLE `transactions`");
     mysqli_query($db_conn, "TRUNCATE TABLE `products`");
     mysqli_query($db_conn, "TRUNCATE TABLE `categories`");
+    mysqli_query($db_conn, "TRUNCATE TABLE `settings`");
     mysqli_query($db_conn, "SET FOREIGN_KEY_CHECKS = 1");
 
     // 2. Insert Categories
@@ -204,6 +205,28 @@ try {
                 // Reduce the product stock by the purchased qty to make it realistic
                 mysqli_query($db_conn, "UPDATE `products` SET `stock` = `stock` - $qty WHERE `id` = $p_id");
             }
+        }
+    }
+
+    // 5. Insert Settings
+    $settings = [
+        'store_name' => 'Warung Twins',
+        'store_address' => 'Jl. Raya Kebon Jeruk No. 12, Jakarta',
+        'store_phone' => '081234567890',
+        'logo_path' => '',
+        'is_tax_enabled' => '1',
+        'tax_rate' => '11.0',
+        'currency' => 'Rp',
+        'payment_method_cash' => '1',
+        'payment_method_qris' => '1',
+        'payment_method_transfer' => '0',
+        'payment_method_debit' => '0'
+    ];
+
+    foreach ($settings as $key => $val) {
+        $insertSet = mysqli_query($db_conn, "INSERT INTO `settings` (`key_name`, `key_value`) VALUES ('$key', '$val')");
+        if (!$insertSet) {
+            throw new Exception("Gagal menyisipkan setting '$key': " . mysqli_error($db_conn));
         }
     }
 
