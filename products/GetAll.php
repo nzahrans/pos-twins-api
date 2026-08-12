@@ -11,7 +11,7 @@ $msg = "";
 
 try {
     $q = mysqli_query($db_conn, "
-        SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, c.name AS category_name 
+        SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, p.unit, c.name AS category_name 
         FROM products p 
         LEFT JOIN categories c ON p.category_id = c.id 
         ORDER BY p.name ASC

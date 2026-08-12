@@ -20,6 +20,7 @@ try {
         $stock = intval($obj->stock);
         $category_id = (isset($obj->category_id) && $obj->category_id !== null) ? intval($obj->category_id) : "NULL";
         $image_path = isset($obj->image_path) ? "'" . mysqli_real_escape_string($db_conn, trim($obj->image_path)) . "'" : "NULL";
+        $unit = isset($obj->unit) && !empty(trim($obj->unit)) ? mysqli_real_escape_string($db_conn, trim($obj->unit)) : 'pcs';
         
         $update = mysqli_query($db_conn, "
             UPDATE `products` 
@@ -29,7 +30,8 @@ try {
                 `price` = $price, 
                 `stock` = $stock, 
                 `category_id` = $category_id, 
-                `image_path` = $image_path 
+                `image_path` = $image_path,
+                `unit` = '$unit' 
             WHERE `id` = $id
         ");
         

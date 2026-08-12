@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `stock` INT NOT NULL,
   `category_id` INT NULL,
   `image_path` VARCHAR(255) NULL,
+  `unit` VARCHAR(50) NOT NULL DEFAULT 'pcs',
   FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
