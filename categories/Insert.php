@@ -19,7 +19,7 @@ try {
         $insert = mysqli_query($db_conn, "INSERT INTO `categories` (`name`) VALUES ('$name')");
         
         if ($insert) {
-            $idInsert = mysqli_insert_id($db_conn);
+            $idInsert = intval(mysqli_insert_id($db_conn));
             $msg = "Berhasil menambahkan data";
             $success = 1;
             $status = 200;
