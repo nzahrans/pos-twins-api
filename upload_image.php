@@ -15,6 +15,14 @@ try {
         $fileName = $_FILES['image']['name'];
         $fileSize = $_FILES['image']['size'];
         $fileType = $_FILES['image']['type'];
+
+        // Determine subfolder type (default to 'products')
+        $type = isset($_POST['type']) ? trim($_POST['type']) : (isset($_GET['type']) ? trim($_GET['type']) : 'products');
+        // Sanitize subfolder name to prevent directory traversal
+        $subFolder = preg_replace('/[^a-zA-Z0-9_\-]/', '', $type);
+        if (empty($subFolder)) {
+            $subFolder = 'products';
+        }
         
         $fileNameCmps = explode(".", $fileName);
         $fileExtension = strtolower(end($fileNameCmps));
@@ -24,7 +32,7 @@ try {
         
         if (in_array($fileExtension, $allowedExtensions)) {
             // Directory where uploaded images will be saved
-            $uploadFileDir = __DIR__ . '/uploads/';
+            $uploadFileDir = __DIR__ . '/uploads/' . $subFolder . '/';
             
             if (!file_exists($uploadFileDir)) {
                 mkdir($uploadFileDir, 0755, true);
@@ -35,7 +43,7 @@ try {
             $dest_path = $uploadFileDir . $newFileName;
             
             if (move_uploaded_file($fileTmpPath, $dest_path)) {
-                $filePath = "uploads/" . $newFileName;
+                $filePath = "uploads/" . $subFolder . "/" . $newFileName;
                 $msg = "Gambar berhasil diunggah";
                 $success = 1;
                 $status = 200;
