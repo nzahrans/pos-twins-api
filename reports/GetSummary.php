@@ -58,16 +58,18 @@ try {
 
         // 3. Transactions list
         $transactions_res = mysqli_query($db_conn, "
-            SELECT id, invoice_no, subtotal, discount, total, paid_amount, change_amount, payment_method, created_at 
+            SELECT id, invoice_no, subtotal, discount, tax, rounding, total, paid_amount, change_amount, payment_method, created_at 
             FROM transactions 
             WHERE created_at BETWEEN '$start_date' AND '$end_date'
-            ORDER BY created_at DESC
+            ORDER BY id DESC, created_at DESC
         ");
         $transactions = mysqli_fetch_all($transactions_res, MYSQLI_ASSOC);
         foreach ($transactions as $key => $val) {
             $transactions[$key]['id'] = intval($val['id']);
             $transactions[$key]['subtotal'] = floatval($val['subtotal']);
             $transactions[$key]['discount'] = floatval($val['discount']);
+            $transactions[$key]['tax'] = isset($val['tax']) ? floatval($val['tax']) : 0.0;
+            $transactions[$key]['rounding'] = isset($val['rounding']) ? floatval($val['rounding']) : 0.0;
             $transactions[$key]['total'] = floatval($val['total']);
             $transactions[$key]['paid_amount'] = floatval($val['paid_amount']);
             $transactions[$key]['change_amount'] = floatval($val['change_amount']);

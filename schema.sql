@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   `invoice_no` VARCHAR(255) NOT NULL UNIQUE,
   `subtotal` DOUBLE NOT NULL,
   `discount` DOUBLE NOT NULL,
+  `tax` DOUBLE NOT NULL DEFAULT 0,
+  `rounding` DOUBLE NOT NULL DEFAULT 0,
   `total` DOUBLE NOT NULL,
   `paid_amount` DOUBLE NOT NULL,
   `change_amount` DOUBLE NOT NULL,
@@ -75,6 +77,9 @@ INSERT INTO `settings` (`key_name`, `key_value`) VALUES
 ('payment_method_cash', '1'),
 ('payment_method_qris', '1'),
 ('payment_method_transfer', '0'),
-('payment_method_debit', '0')
+('payment_method_debit', '0'),
+('is_cash_rounding_enabled', '0'),
+('cash_rounding_type', '00 - Ratusan'),
+('cash_rounding_value', '60')
 ON DUPLICATE KEY UPDATE `key_value` = VALUES(`key_value`);
 

@@ -21,6 +21,8 @@ try {
         $invoice_no = mysqli_real_escape_string($db_conn, $obj->invoice_no);
         $subtotal = floatval($obj->subtotal);
         $discount = floatval($obj->discount);
+        $tax = isset($obj->tax) ? floatval($obj->tax) : 0.0;
+        $rounding = isset($obj->rounding) ? floatval($obj->rounding) : 0.0;
         $total = floatval($obj->total);
         $paid_amount = floatval($obj->paid_amount);
         $change_amount = floatval($obj->change_amount);
@@ -35,13 +37,42 @@ try {
             $created_at = substr($created_at, 0, $dotPos);
         }
 
+        // Generate daily sequence invoice number (e.g., TRX-20260815-001, TRX-20260815-002)
+        $dateOnly = date("Ymd", strtotime($created_at));
+        $prefix = "TRX-" . $dateOnly . "-";
+        
+        $seqQuery = mysqli_query($db_conn, "
+            SELECT invoice_no FROM transactions 
+            WHERE invoice_no REGEXP '^TRX-{$dateOnly}-[0-9]{3}$' 
+            ORDER BY id DESC LIMIT 1
+        ");
+        
+        $nextSeq = 1;
+        if ($seqQuery && mysqli_num_rows($seqQuery) > 0) {
+            $lastRow = mysqli_fetch_assoc($seqQuery);
+            $lastInvoice = $lastRow['invoice_no'];
+            $parts = explode('-', $lastInvoice);
+            if (count($parts) >= 3) {
+                $lastNum = intval(end($parts));
+                $nextSeq = $lastNum + 1;
+            }
+        }
+        $invoice_no = $prefix . str_pad($nextSeq, 3, "0", STR_PAD_LEFT);
+
         // Start SQL Transaction
         mysqli_begin_transaction($db_conn);
 
+        // Auto migrate tax and rounding columns if missing
+        $checkCol = mysqli_query($db_conn, "SHOW COLUMNS FROM `transactions` LIKE 'tax'");
+        if ($checkCol && mysqli_num_rows($checkCol) == 0) {
+            @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `tax` DOUBLE NOT NULL DEFAULT 0 AFTER `discount`");
+            @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `rounding` DOUBLE NOT NULL DEFAULT 0 AFTER `tax`");
+        }
+
         // 1. Insert into transactions table
         $insertTx = mysqli_query($db_conn, "
-            INSERT INTO `transactions` (`invoice_no`, `subtotal`, `discount`, `total`, `paid_amount`, `change_amount`, `payment_method`, `created_at`) 
-            VALUES ('$invoice_no', $subtotal, $discount, $total, $paid_amount, $change_amount, '$payment_method', '$created_at')
+            INSERT INTO `transactions` (`invoice_no`, `subtotal`, `discount`, `tax`, `rounding`, `total`, `paid_amount`, `change_amount`, `payment_method`, `created_at`) 
+            VALUES ('$invoice_no', $subtotal, $discount, $tax, $rounding, $total, $paid_amount, $change_amount, '$payment_method', '$created_at')
         ");
 
         if (!$insertTx) {

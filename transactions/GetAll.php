@@ -25,10 +25,10 @@ try {
     }
 
     $q = mysqli_query($db_conn, "
-        SELECT id, invoice_no, subtotal, discount, total, paid_amount, change_amount, payment_method, created_at 
+        SELECT id, invoice_no, subtotal, discount, tax, rounding, total, paid_amount, change_amount, payment_method, created_at 
         FROM transactions 
         $where 
-        ORDER BY created_at DESC
+        ORDER BY id DESC, created_at DESC
     ");
     
     if (mysqli_num_rows($q) > 0) {
@@ -39,6 +39,8 @@ try {
             $res[$key]['id'] = intval($val['id']);
             $res[$key]['subtotal'] = floatval($val['subtotal']);
             $res[$key]['discount'] = floatval($val['discount']);
+            $res[$key]['tax'] = isset($val['tax']) ? floatval($val['tax']) : 0.0;
+            $res[$key]['rounding'] = isset($val['rounding']) ? floatval($val['rounding']) : 0.0;
             $res[$key]['total'] = floatval($val['total']);
             $res[$key]['paid_amount'] = floatval($val['paid_amount']);
             $res[$key]['change_amount'] = floatval($val['change_amount']);
