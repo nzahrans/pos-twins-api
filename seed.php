@@ -220,7 +220,10 @@ try {
         'payment_method_cash' => '1',
         'payment_method_qris' => '1',
         'payment_method_transfer' => '0',
-        'payment_method_debit' => '0'
+        'payment_method_debit' => '0',
+        'is_cash_rounding_enabled' => '0',
+        'cash_rounding_type' => '00 - Ratusan',
+        'cash_rounding_value' => '60'
     ];
 
     foreach ($settings as $key => $val) {

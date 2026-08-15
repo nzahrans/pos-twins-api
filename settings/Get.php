@@ -17,7 +17,7 @@ try {
             $val = $row['key_value'];
             
             // Cast values appropriately
-            if ($key === 'is_tax_enabled' || strpos($key, 'payment_method_') === 0) {
+            if ($key === 'is_tax_enabled' || $key === 'is_cash_rounding_enabled' || strpos($key, 'payment_method_') === 0) {
                 $settings[$key] = intval($val);
             } else if ($key === 'tax_rate') {
                 $settings[$key] = floatval($val);
@@ -38,7 +38,10 @@ try {
             'payment_method_cash' => 1,
             'payment_method_qris' => 1,
             'payment_method_transfer' => 0,
-            'payment_method_debit' => 0
+            'payment_method_debit' => 0,
+            'is_cash_rounding_enabled' => 0,
+            'cash_rounding_type' => '00 - Ratusan',
+            'cash_rounding_value' => '60'
         ];
         
         foreach ($defaultKeys as $dk => $dv) {
