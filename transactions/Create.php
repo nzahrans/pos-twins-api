@@ -59,20 +59,41 @@ try {
         }
         $invoice_no = $prefix . str_pad($nextSeq, 3, "0", STR_PAD_LEFT);
 
+        $status_val = isset($obj->status) ? intval($obj->status) : 2;
+        $customer_name = isset($obj->customer_name) && !empty($obj->customer_name) 
+            ? "'" . mysqli_real_escape_string($db_conn, $obj->customer_name) . "'" 
+            : "NULL";
+        
+        $payment_time_val = "NULL";
+        if ($status_val == 2) {
+            $p_time = isset($obj->payment_time) ? mysqli_real_escape_string($db_conn, $obj->payment_time) : $created_at;
+            $p_time = str_replace('T', ' ', $p_time);
+            if (($dotPos = strpos($p_time, '.')) !== false) {
+                $p_time = substr($p_time, 0, $dotPos);
+            }
+            $payment_time_val = "'$p_time'";
+        }
+
         // Start SQL Transaction
         mysqli_begin_transaction($db_conn);
 
-        // Auto migrate tax and rounding columns if missing
+        // Auto migrate tax, rounding, status, customer_name, and payment_time columns if missing
         $checkCol = mysqli_query($db_conn, "SHOW COLUMNS FROM `transactions` LIKE 'tax'");
         if ($checkCol && mysqli_num_rows($checkCol) == 0) {
             @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `tax` DOUBLE NOT NULL DEFAULT 0 AFTER `discount`");
             @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `rounding` DOUBLE NOT NULL DEFAULT 0 AFTER `tax`");
         }
+        $checkStatus = mysqli_query($db_conn, "SHOW COLUMNS FROM `transactions` LIKE 'status'");
+        if ($checkStatus && mysqli_num_rows($checkStatus) == 0) {
+            @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `status` INT NOT NULL DEFAULT 2 AFTER `change_amount`");
+            @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `customer_name` VARCHAR(255) NULL AFTER `status`");
+            @mysqli_query($db_conn, "ALTER TABLE `transactions` ADD COLUMN `payment_time` DATETIME NULL AFTER `created_at`");
+        }
 
         // 1. Insert into transactions table
         $insertTx = mysqli_query($db_conn, "
-            INSERT INTO `transactions` (`invoice_no`, `subtotal`, `discount`, `tax`, `rounding`, `total`, `paid_amount`, `change_amount`, `payment_method`, `created_at`) 
-            VALUES ('$invoice_no', $subtotal, $discount, $tax, $rounding, $total, $paid_amount, $change_amount, '$payment_method', '$created_at')
+            INSERT INTO `transactions` (`invoice_no`, `subtotal`, `discount`, `tax`, `rounding`, `total`, `paid_amount`, `change_amount`, `payment_method`, `status`, `customer_name`, `created_at`, `payment_time`) 
+            VALUES ('$invoice_no', $subtotal, $discount, $tax, $rounding, $total, $paid_amount, $change_amount, '$payment_method', $status_val, $customer_name, '$created_at', $payment_time_val)
         ");
 
         if (!$insertTx) {

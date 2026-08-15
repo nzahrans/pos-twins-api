@@ -33,8 +33,10 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   `total` DOUBLE NOT NULL,
   `paid_amount` DOUBLE NOT NULL,
   `change_amount` DOUBLE NOT NULL,
-  `payment_method` VARCHAR(255) NOT NULL,
-  `created_at` DATETIME NOT NULL
+  `status` INT NOT NULL DEFAULT 2,
+  `customer_name` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL,
+  `payment_time` DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Transaction Details Table
