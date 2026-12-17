@@ -3,6 +3,7 @@ header("Content-Type: application/json; charset=UTF-8");
 
 // Import database connection
 require_once '../db_connection.php';
+require_once '../products/_sell_units_helper.php';
 
 $success = 0;
 $status = 200;
@@ -10,6 +11,7 @@ $msg = "";
 $idInsert = null;
 
 try {
+    ensure_sell_units_schema($db_conn);
     $obj = json_decode(file_get_contents('php://input'));
     
     if (
@@ -115,20 +117,46 @@ try {
             $qty = intval($item->qty);
             $item_total = floatval($item->total);
 
+            $sell_unit_id = isset($item->sell_unit_id) && $item->sell_unit_id !== null
+                ? intval($item->sell_unit_id)
+                : null;
+            $sell_unit_name = isset($item->sell_unit_name) && $item->sell_unit_name !== null
+                ? mysqli_real_escape_string($db_conn, $item->sell_unit_name)
+                : null;
+            $conversion = isset($item->conversion_to_base) ? floatval($item->conversion_to_base) : 1.0;
+            if ($conversion <= 0) $conversion = 1.0;
+
+            // Resolve conversion from master if sell_unit_id provided
+            if ($sell_unit_id !== null) {
+                $suQ = mysqli_query($db_conn, "SELECT name, conversion_to_base FROM product_sell_units WHERE id = $sell_unit_id AND product_id = $product_id LIMIT 1");
+                if ($suQ && mysqli_num_rows($suQ) > 0) {
+                    $suRow = mysqli_fetch_assoc($suQ);
+                    $conversion = floatval($suRow['conversion_to_base']);
+                    if ($sell_unit_name === null) {
+                        $sell_unit_name = mysqli_real_escape_string($db_conn, $suRow['name']);
+                    }
+                }
+            }
+
+            $base_deduct = (int)round($qty * $conversion);
+            $sell_unit_id_sql = $sell_unit_id !== null ? $sell_unit_id : "NULL";
+            $sell_unit_name_sql = $sell_unit_name !== null ? "'$sell_unit_name'" : "NULL";
+
             // 2.a. Insert details
             $insertDetail = mysqli_query($db_conn, "
-                INSERT INTO `transaction_details` (`transaction_id`, `product_id`, `product_name`, `hpp`, `price`, `qty`, `total`) 
-                VALUES ($idInsert, $product_id, '$product_name', $hpp, $price, $qty, $item_total)
+                INSERT INTO `transaction_details`
+                  (`transaction_id`, `product_id`, `sell_unit_id`, `sell_unit_name`, `conversion_to_base`, `product_name`, `hpp`, `price`, `qty`, `total`) 
+                VALUES ($idInsert, $product_id, $sell_unit_id_sql, $sell_unit_name_sql, $conversion, '$product_name', $hpp, $price, $qty, $item_total)
             ");
 
             if (!$insertDetail) {
                 throw new Exception("Gagal menyimpan detail transaksi: " . mysqli_error($db_conn));
             }
 
-            // 2.b. Update stock
+            // 2.b. Update stock in base units
             $updateStock = mysqli_query($db_conn, "
                 UPDATE `products` 
-                SET `stock` = `stock` - $qty 
+                SET `stock` = `stock` - $base_deduct 
                 WHERE `id` = $product_id
             ");
 
