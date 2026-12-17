@@ -12,3 +12,6 @@ Thumbs.db
 
 # Uploaded Files
 uploads/
+
+# Dev DB dumps (boleh di-commit selama masih data uji)
+# backups/
