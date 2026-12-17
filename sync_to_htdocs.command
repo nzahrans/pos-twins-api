@@ -3,7 +3,7 @@ set -e
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="/Applications/XAMPP/xamppfiles/htdocs/pos_twins_api"
 echo "Sync $SRC -> $DEST"
-sudo rsync -a --delete --exclude='.git' --exclude='uploads' --exclude='SETUP_XAMPP.command' --exclude='setup_xampp_mac.sh' --exclude='SYNC_TO_HTDOCS.command' "$SRC/" "$DEST/"
+sudo rsync -a --delete --exclude='.git' --exclude='uploads' --exclude='SETUP_XAMPP.command' --exclude='setup_xampp_mac.sh' --exclude='sync_to_htdocs.command' "$SRC/" "$DEST/"
 sudo mkdir -p "$DEST/uploads/products" "$DEST/uploads/logo"
 sudo chmod -R a+rX "$DEST"
 sudo chmod -R a+rwX "$DEST/uploads"

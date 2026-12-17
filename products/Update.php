@@ -2,7 +2,7 @@
 header("Content-Type: application/json; charset=UTF-8");
 
 require_once '../db_connection.php';
-require_once '_sell_units_helper.php';
+require_once 'sell_units_helper.php';
 
 $success = 0;
 $status = 200;
