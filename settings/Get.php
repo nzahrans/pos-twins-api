@@ -41,7 +41,12 @@ try {
             'payment_method_debit' => 0,
             'is_cash_rounding_enabled' => 0,
             'cash_rounding_type' => '00 - Ratusan',
-            'cash_rounding_value' => '60'
+            'cash_rounding_value' => '60',
+            'printer_type' => 'none',
+            'printer_bt_name' => '',
+            'printer_bt_address' => '',
+            'printer_lan_ip' => '',
+            'printer_lan_port' => '9100'
         ];
         
         foreach ($defaultKeys as $dk => $dv) {
