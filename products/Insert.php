@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json; charset=UTF-8");
 
-// Import database connection
 require_once '../db_connection.php';
+require_once '_sell_units_helper.php';
 
 $success = 0;
 $status = 200;
@@ -10,39 +10,76 @@ $msg = "";
 $idInsert = null;
 
 try {
+    ensure_sell_units_schema($db_conn);
     $obj = json_decode(file_get_contents('php://input'));
     
-    if (isset($obj->name) && !empty(trim($obj->name)) && isset($obj->hpp) && isset($obj->price) && isset($obj->stock)) {
-        $sku = isset($obj->sku) ? "'" . mysqli_real_escape_string($db_conn, trim($obj->sku)) . "'" : "NULL";
+    if (isset($obj->name) && !empty(trim($obj->name)) && isset($obj->stock)) {
+        $sku = isset($obj->sku) && trim((string)$obj->sku) !== ''
+            ? "'" . mysqli_real_escape_string($db_conn, trim($obj->sku)) . "'"
+            : "NULL";
         $name = mysqli_real_escape_string($db_conn, trim($obj->name));
-        $hpp = floatval($obj->hpp);
-        $price = floatval($obj->price);
         $stock = intval($obj->stock);
         $category_id = (isset($obj->category_id) && $obj->category_id !== null) ? intval($obj->category_id) : "NULL";
-        $image_path = isset($obj->image_path) ? "'" . mysqli_real_escape_string($db_conn, trim($obj->image_path)) . "'" : "NULL";
+        $image_path = isset($obj->image_path) && $obj->image_path !== null && trim((string)$obj->image_path) !== ''
+            ? "'" . mysqli_real_escape_string($db_conn, trim($obj->image_path)) . "'"
+            : "NULL";
         $unit = isset($obj->unit) && !empty(trim($obj->unit)) ? mysqli_real_escape_string($db_conn, trim($obj->unit)) : 'pcs';
+        $base_unit = isset($obj->base_unit) && !empty(trim($obj->base_unit))
+            ? mysqli_real_escape_string($db_conn, trim($obj->base_unit))
+            : $unit;
+
+        $price = isset($obj->price) ? floatval($obj->price) : 0;
+        $hpp = isset($obj->hpp) ? floatval($obj->hpp) : 0;
+        if (isset($obj->sell_units) && is_array($obj->sell_units) && count($obj->sell_units) > 0) {
+            $first = $obj->sell_units[0];
+            $price = isset($first->price) ? floatval($first->price) : $price;
+            $hpp = isset($first->hpp) ? floatval($first->hpp) : $hpp;
+            foreach ($obj->sell_units as $su) {
+                if (!empty($su->is_default)) {
+                    $price = floatval($su->price);
+                    $hpp = floatval($su->hpp);
+                    if (!empty($su->name)) $unit = mysqli_real_escape_string($db_conn, trim($su->name));
+                    break;
+                }
+            }
+        }
         
+        mysqli_begin_transaction($db_conn);
+
         $insert = mysqli_query($db_conn, "
-            INSERT INTO `products` (`sku`, `name`, `hpp`, `price`, `stock`, `category_id`, `image_path`, `unit`) 
-            VALUES ($sku, '$name', $hpp, $price, $stock, $category_id, $image_path, '$unit')
+            INSERT INTO `products` (`sku`, `name`, `hpp`, `price`, `stock`, `category_id`, `image_path`, `unit`, `base_unit`) 
+            VALUES ($sku, '$name', $hpp, $price, $stock, $category_id, $image_path, '$unit', '$base_unit')
         ");
         
-        if ($insert) {
-            $idInsert = mysqli_insert_id($db_conn);
-            $msg = "Berhasil menambahkan produk";
-            $success = 1;
-            $status = 200;
-        } else {
-            $msg = "Gagal menambahkan produk: " . mysqli_error($db_conn);
-            $success = 0;
-            $status = 500;
+        if (!$insert) {
+            throw new Exception("Gagal menambahkan produk: " . mysqli_error($db_conn));
         }
+
+        $idInsert = mysqli_insert_id($db_conn);
+        $fallbackBarcode = isset($obj->sku) ? trim((string)$obj->sku) : null;
+        save_sell_units_for_product(
+            $db_conn,
+            $idInsert,
+            isset($obj->sell_units) ? $obj->sell_units : [],
+            $price,
+            $hpp,
+            $fallbackBarcode,
+            $unit
+        );
+
+        mysqli_commit($db_conn);
+        $msg = "Berhasil menambahkan produk";
+        $success = 1;
+        $status = 200;
     } else {
         $success = 0;
-        $msg = "Mohon lengkapi data wajib (nama, hpp, harga, stok)";
+        $msg = "Mohon lengkapi data wajib (nama, stok)";
         $status = 400;
     }
 } catch (Exception $e) {
+    if (isset($db_conn) && $db_conn) {
+        mysqli_rollback($db_conn);
+    }
     $success = 0;
     $status = 500;
     $msg = "Error: " . $e->getMessage();
