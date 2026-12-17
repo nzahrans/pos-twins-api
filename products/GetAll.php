@@ -13,7 +13,7 @@ try {
     ensure_sell_units_schema($db_conn);
 
     $q = mysqli_query($db_conn, "
-        SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, p.unit, p.base_unit, c.name AS category_name 
+        SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.alert_stock, p.category_id, p.image_path, p.unit, p.base_unit, c.name AS category_name 
         FROM products p 
         LEFT JOIN categories c ON p.category_id = c.id 
         ORDER BY p.name ASC
@@ -27,6 +27,7 @@ try {
             $rows[$key]['hpp'] = floatval($val['hpp']);
             $rows[$key]['price'] = floatval($val['price']);
             $rows[$key]['stock'] = intval($val['stock']);
+            $rows[$key]['alert_stock'] = isset($val['alert_stock']) ? intval($val['alert_stock']) : 5;
             $rows[$key]['category_id'] = $val['category_id'] !== null ? intval($val['category_id']) : null;
             $rows[$key]['base_unit'] = isset($val['base_unit']) && $val['base_unit'] !== null && $val['base_unit'] !== ''
                 ? $val['base_unit']

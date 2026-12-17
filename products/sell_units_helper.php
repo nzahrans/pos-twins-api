@@ -13,6 +13,11 @@ function ensure_sell_units_schema($db_conn) {
         @mysqli_query($db_conn, "ALTER TABLE `products` ADD COLUMN `base_unit` VARCHAR(50) NOT NULL DEFAULT 'pcs' AFTER `unit`");
     }
 
+    $checkAlert = mysqli_query($db_conn, "SHOW COLUMNS FROM `products` LIKE 'alert_stock'");
+    if ($checkAlert && mysqli_num_rows($checkAlert) == 0) {
+        @mysqli_query($db_conn, "ALTER TABLE `products` ADD COLUMN `alert_stock` INT NOT NULL DEFAULT 5 AFTER `stock`");
+    }
+
     @mysqli_query($db_conn, "
         CREATE TABLE IF NOT EXISTS `product_sell_units` (
           `id` INT AUTO_INCREMENT PRIMARY KEY,

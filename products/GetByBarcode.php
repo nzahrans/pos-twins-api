@@ -32,7 +32,7 @@ try {
         SELECT su.id AS sell_unit_id, su.product_id, su.name AS sell_unit_name,
                su.barcode, su.conversion_to_base, su.price AS unit_price, su.hpp AS unit_hpp,
                su.is_default, su.sort_order,
-               p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, p.unit, p.base_unit,
+               p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.alert_stock, p.category_id, p.image_path, p.unit, p.base_unit,
                c.name AS category_name
         FROM product_sell_units su
         INNER JOIN products p ON p.id = su.product_id
@@ -61,6 +61,7 @@ try {
             'hpp' => floatval($row['hpp']),
             'price' => floatval($row['price']),
             'stock' => intval($row['stock']),
+            'alert_stock' => isset($row['alert_stock']) ? intval($row['alert_stock']) : 5,
             'category_id' => $row['category_id'] !== null ? intval($row['category_id']) : null,
             'image_path' => $row['image_path'],
             'unit' => $row['unit'],
@@ -73,7 +74,7 @@ try {
     } else {
         // 2) Fallback: legacy products.sku
         $q2 = mysqli_query($db_conn, "
-            SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.category_id, p.image_path, p.unit, p.base_unit,
+            SELECT p.id, p.sku, p.name, p.hpp, p.price, p.stock, p.alert_stock, p.category_id, p.image_path, p.unit, p.base_unit,
                    c.name AS category_name
             FROM products p
             LEFT JOIN categories c ON p.category_id = c.id
@@ -89,6 +90,7 @@ try {
                 'hpp' => floatval($row['hpp']),
                 'price' => floatval($row['price']),
                 'stock' => intval($row['stock']),
+                'alert_stock' => isset($row['alert_stock']) ? intval($row['alert_stock']) : 5,
                 'category_id' => $row['category_id'] !== null ? intval($row['category_id']) : null,
                 'image_path' => $row['image_path'],
                 'unit' => $row['unit'],

@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `hpp` DOUBLE NOT NULL,
   `price` DOUBLE NOT NULL,
   `stock` INT NOT NULL,
+  `alert_stock` INT NOT NULL DEFAULT 5,
   `category_id` INT NULL,
   `image_path` VARCHAR(255) NULL,
   `unit` VARCHAR(50) NOT NULL DEFAULT 'pcs',
@@ -81,7 +82,27 @@ INSERT INTO `categories` (`id`, `name`) VALUES
 (4, 'Lain-lain')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
--- 5. Settings Table
+-- 5. Operational costs — biaya tetap bulanan (listrik, air, sewa)
+CREATE TABLE IF NOT EXISTS `operational_cost_fixed` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `amount` DOUBLE NOT NULL,
+  `billing_day` INT NOT NULL DEFAULT 1,
+  `is_active` TINYINT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5b. Operational costs — pengeluaran dadakan / harian
+CREATE TABLE IF NOT EXISTS `operational_cost_entries` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `amount` DOUBLE NOT NULL,
+  `expense_date` DATE NOT NULL,
+  `notes` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Settings Table
 CREATE TABLE IF NOT EXISTS `settings` (
   `key_name` VARCHAR(255) PRIMARY KEY,
   `key_value` TEXT NULL
