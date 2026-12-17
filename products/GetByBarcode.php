@@ -108,8 +108,9 @@ try {
             $success = 1;
             $msg = "Success";
         } else {
+            // 200 + success:0 agar client tidak anggap network error
             $success = 0;
-            $status = 404;
+            $status = 200;
             $msg = "Barcode tidak ditemukan";
         }
     }
@@ -117,6 +118,7 @@ try {
     $success = 0;
     $code = $e->getCode();
     $status = ($code >= 400 && $code < 600) ? $code : 500;
+    if ($status == 404) $status = 200;
     $msg = $e->getMessage();
 }
 
