@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
   `name` VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Products Table
+-- 2. Products Table (stock = qty in base_unit)
 CREATE TABLE IF NOT EXISTS `products` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `sku` VARCHAR(255) NULL,
@@ -19,7 +19,23 @@ CREATE TABLE IF NOT EXISTS `products` (
   `category_id` INT NULL,
   `image_path` VARCHAR(255) NULL,
   `unit` VARCHAR(50) NOT NULL DEFAULT 'pcs',
+  `base_unit` VARCHAR(50) NOT NULL DEFAULT 'pcs',
   FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2b. Product sell units (multi-capacity pricing)
+CREATE TABLE IF NOT EXISTS `product_sell_units` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `product_id` INT NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `barcode` VARCHAR(255) NULL,
+  `conversion_to_base` DOUBLE NOT NULL DEFAULT 1,
+  `price` DOUBLE NOT NULL,
+  `hpp` DOUBLE NOT NULL,
+  `is_default` TINYINT NOT NULL DEFAULT 0,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  UNIQUE KEY `uniq_sell_unit_barcode` (`barcode`),
+  FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Transactions Table
@@ -33,6 +49,7 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   `total` DOUBLE NOT NULL,
   `paid_amount` DOUBLE NOT NULL,
   `change_amount` DOUBLE NOT NULL,
+  `payment_method` VARCHAR(50) NOT NULL DEFAULT 'Cash',
   `status` INT NOT NULL DEFAULT 2,
   `customer_name` VARCHAR(255) NULL,
   `created_at` DATETIME NOT NULL,
@@ -44,6 +61,9 @@ CREATE TABLE IF NOT EXISTS `transaction_details` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `transaction_id` INT NOT NULL,
   `product_id` INT NOT NULL,
+  `sell_unit_id` INT NULL,
+  `sell_unit_name` VARCHAR(100) NULL,
+  `conversion_to_base` DOUBLE NOT NULL DEFAULT 1,
   `product_name` VARCHAR(255) NOT NULL,
   `hpp` DOUBLE NOT NULL,
   `price` DOUBLE NOT NULL,
@@ -82,6 +102,10 @@ INSERT INTO `settings` (`key_name`, `key_value`) VALUES
 ('payment_method_debit', '0'),
 ('is_cash_rounding_enabled', '0'),
 ('cash_rounding_type', '00 - Ratusan'),
-('cash_rounding_value', '60')
+('cash_rounding_value', '60'),
+('printer_type', 'none'),
+('printer_bt_name', ''),
+('printer_bt_address', ''),
+('printer_lan_ip', ''),
+('printer_lan_port', '9100')
 ON DUPLICATE KEY UPDATE `key_value` = VALUES(`key_value`);
-
